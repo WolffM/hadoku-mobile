@@ -93,7 +93,8 @@ now. One left behind by a finished session ran 41 hours on hokon (2026-11-21 to 
   only once per megabyte, so a long episode of a few hundred KB is still read whole and tests
   nothing; `FullLengthEpisodeTest` asserts its own premise (buffered well short of the end).
 - **`pnpm test:player-real` fetches its own episode and imports it as the app.**
-  `scripts/fetch-episode.mjs` (needs `HADOKU_E2E_KEY`, so the script runs under dev-vault) takes
+  `scripts/fetch-episode.mjs` (needs `HADOKU_E2E_KEY`, so the script runs under dev-vault; it sends
+  the machine's `X-Hadoku-Install` beside the key, `scripts/install-id.mjs`) takes
   it from production the way the app's download does: one whole-file GET per file, rate-limited,
   never a Range (the edge answers a Range on a large file with the whole file often enough to
   matter; hadoku-watchparty AGENTS.md "Edge Range collapsing"), each file checked against

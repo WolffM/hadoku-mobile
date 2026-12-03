@@ -57,8 +57,9 @@ fleet has not been asked for. Signed-in tests leave a real 30-day session in
 production, so they never run unattended: without the right key they fail
 loudly rather than skip.
 
-The two suites CI runs, the JVM unit tests and the release-version node:test
-suite (`pnpm test:release-version`, JUnit to `reports/node-test.xml`), are
+The two suites CI runs, the JVM unit tests and the scripts' node:test suite
+(release version and install id, `pnpm test:scripts`, JUnit to
+`reports/node-test.xml`), are
 posted on every run, red ones too, to the fleet test store through
 `WolffM/hadoku-actions/report-tests` as suite `unit` (the JVM side as Gradle's
 per-class JUnit files, `testDebugUnitTest/TEST-*.xml`). The step is advisory:

@@ -88,8 +88,8 @@ jobs:
       - name: Typecheck the config and the e2e suite
         run: pnpm typecheck
 
-      - name: Release-version tests
-        run: pnpm test:release-version
+      - name: Script tests (release version, install id)
+        run: pnpm test:scripts
 
       - name: Set up JDK 21
         uses: actions/setup-java@v5

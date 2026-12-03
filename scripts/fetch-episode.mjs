@@ -25,6 +25,7 @@ import { createHash } from 'node:crypto';
 import { createReadStream, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { curlInstallHeaders } from './install-id.mjs';
 
 const SITE = 'https://hadoku.me';
 const RATE = process.env.HADOKU_FETCH_RATE || '25M';
@@ -45,7 +46,7 @@ function fail(message) {
   process.exit(1);
 }
 
-/** One whole-file GET to [to]. The key goes to curl on stdin, never on a command line. */
+/** One whole-file GET to [to]. The key (and the install id) go to curl on stdin, never on a command line. */
 function get(rel, to, { limit } = {}) {
   mkdirSync(dirname(to), { recursive: true });
   const part = `${to}.part`;
@@ -53,6 +54,7 @@ function get(rel, to, { limit } = {}) {
   const config = [
     `url = "${url(rel)}"`,
     `header = "X-User-Key: ${key}"`,
+    ...curlInstallHeaders(),
     'header = "X-Buffer-Ahead-Ms: 99999"',
     'user-agent = "Mozilla/5.0 hadoku-mobile-test-fetch"',
     `output = "${part}"`,
