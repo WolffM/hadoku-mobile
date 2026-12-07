@@ -10,6 +10,17 @@ test.beforeAll(() => {
   if (!key) throw new Error('HADOKU_E2E_KEY is not set; the signed-in project needs an access key');
 });
 
+/**
+ * The launcher drawn for the e2e identity (a friend key): `data-viewer` is the
+ * tier the page rendered for, and the "Sign in" link is gone. The corner is the
+ * settings gear either way, so the link's absence alone would also pass on a
+ * page that never got an answer; the tier is what says it did.
+ */
+async function expectSignedIn(page: Page, timeout?: number) {
+  await expect(page.locator('main.launcher')).toHaveAttribute('data-viewer', 'friend', { timeout });
+  await expect(page.locator('#session')).toHaveCount(0);
+}
+
 async function signIn(app: App): Promise<Page> {
   const page = await app.launch();
   await page.locator('#session').click();
@@ -17,7 +28,7 @@ async function signIn(app: App): Promise<Page> {
   await page.locator('#auth-key').fill(key!);
   await page.locator('#submit-btn').click();
   await page.waitForURL(LAUNCHER);
-  await expect(page.locator('#session')).toHaveAttribute('aria-current', 'true');
+  await expectSignedIn(page);
   return page;
 }
 
@@ -39,7 +50,7 @@ test('a session survives Android killing the app straight after sign-in', async 
   await app.kill();
   const page = await app.launch();
   expect(await app.nativeSession()).toBe('present');
-  await expect(page.locator('#session')).toHaveAttribute('aria-current', 'true');
+  await expectSignedIn(page);
 });
 
 test('the session follows the visitor into another site', async ({ app }) => {
@@ -64,7 +75,7 @@ test('a launcher left in history from before sign-in shows the session when the 
     location.href = '/';
   });
   await page.waitForURL(LAUNCHER);
-  await expect(page.locator('#session')).toHaveAttribute('aria-current', 'true');
+  await expectSignedIn(page);
   await expect(page.locator('a.app[data-tier="friend"].app--locked')).toHaveCount(0);
 });
 
@@ -85,7 +96,7 @@ test('a launcher that was showing "Sign in" picks up a session when the network 
   } finally {
     await app.airplane(false);
   }
-  await expect(page.locator('#session')).toHaveAttribute('aria-current', 'true', { timeout: 30_000 });
+  await expectSignedIn(page, 30_000);
   await expect(page.locator('a.app[data-tier="friend"].app--locked')).toHaveCount(0);
 });
 
@@ -103,5 +114,5 @@ test('Back after signing in steps past the sign-in page to a launcher that shows
     if (page.url() !== LAUNCHER) await app.back();
     expect(page.url()).toBe(LAUNCHER);
   }).toPass({ timeout: 20_000, intervals: [1_500] });
-  await expect(page.locator('#session')).toHaveAttribute('aria-current', 'true');
+  await expectSignedIn(page);
 });

@@ -20,6 +20,13 @@ test('signed out, every tile above public is locked and the corner offers sign-i
   expect(lockedness.length).toBeGreaterThan(10);
   for (const [tier, locked] of lockedness) expect(locked, `${tier} tile`).toBe(tier !== 'public');
   await expect(page.locator('#session')).toHaveAttribute('href', '/auth?return=/apps/');
+  await expect(page.locator('main.launcher')).toHaveAttribute('data-viewer', 'public');
+});
+
+test('the corner’s settings gear opens the site’s settings, with switch key', async ({ app }) => {
+  const page = await app.launch();
+  await page.getByRole('button', { name: /^User settings/ }).click();
+  await expect(page.getByRole('button', { name: 'Switch key' })).toBeVisible();
 });
 
 test('a tile opens its site inside the app and Back returns to the launcher', async ({ app }) => {

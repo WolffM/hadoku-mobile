@@ -17,7 +17,9 @@ site behind a tile already sees you as signed in.
 goes to that site, and Back returns the way a browser's Back would — through
 that site's own history first, then back to the launcher. From anywhere, a
 long-press on the app's icon offers a "Home" shortcut that jumps straight
-back to the launcher, whether the app was already open or not.
+back to the launcher, whether the app was already open or not. The gear in
+the launcher's top corner is the site's own settings: switch key, display
+name, avatar, passkeys and linked accounts.
 
 **What it does not do.** The shell stores no credential of its own — no key,
 no token, nothing written to disk by the app. It reads the session cookie
