@@ -1,7 +1,7 @@
 import { test as base, expect } from '@playwright/test';
 import { _android, type AndroidDevice, type Page } from 'playwright';
 
-export const PKG = 'me.hadoku.app';
+const PKG = 'me.hadoku.app';
 export const LAUNCHER = 'https://hadoku.me/apps/';
 // The installed APK's suffix: capacitor.config.ts falls back to the same
 // development identity when APP_VERSION_NAME is unset, as it is for a local build.
