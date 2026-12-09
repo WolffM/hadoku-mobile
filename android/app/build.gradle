@@ -10,6 +10,15 @@ apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 // APP_VERSION_NAME for the user-agent suffix.
 def appVersion = System.getenv('APP_VERSION_NAME') ?: '0.0.0-dev'
 def appVersionCode = (System.getenv('APP_VERSION_CODE') ?: '1') as int
+// Where the build is distributed. `github` (the default) is the sideloaded APK
+// on this repo's Releases, which looks for its own updates (UpdateCheck).
+// `play` is the bundle uploaded to Google Play, which updates it: Play's
+// policy forbids an app updating itself any other way, so a Play build never
+// checks. CI builds both from one release run, same version and signing key.
+def appChannel = System.getenv('APP_CHANNEL') ?: 'github'
+if (!(appChannel in ['github', 'play'])) {
+    throw new GradleException("APP_CHANNEL must be github or play, not '${appChannel}'")
+}
 
 android {
     namespace = "me.hadoku.app"
@@ -20,6 +29,7 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode appVersionCode
         versionName appVersion
+        buildConfigField "String", "CHANNEL", "\"${appChannel}\""
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         testInstrumentationRunnerArguments notAnnotation: 'me.hadoku.app.LiveProduction'
         aaptOptions {
@@ -44,6 +54,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     buildTypes {
         release {

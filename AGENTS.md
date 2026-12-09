@@ -19,7 +19,7 @@ the reasoning behind every choice: `../hadoku_site/docs/planning/mobile-app-2026
 | `android/app/src/main/java/me/hadoku/app/web/` | Page audio in the background: `PageMediaPlugin` (document-start script on hadoku.me + origin-scoped `WebMessageListener` reporting `{playing, title}`), `PageMediaReport` (parses it), `PageMediaService` (foreground service of type mediaPlayback, platform `MediaSession` + notification, wake and Wi-Fi locks while playing) |
 | `android/app/src/main/java/me/hadoku/app/library/` | Library v1: catalog + episode parsing, `episode.json` records, DownloadManager orchestration, the Compose screens |
 | `android/app/src/main/java/me/hadoku/app/download/` | `EpisodeDownloads`: one file from `/watchparty/media/*` into the episode dir |
-| `android/app/src/main/java/me/hadoku/app/update/` | `UpdateCheck`: on resume (asks GitHub at most every 15 min; prompts for one version at most every 12 h; release builds only) reads this repo's public `releases/latest`; if its tag is newer than versionName, an "Update available" dialog opens the APK's download link in the browser |
+| `android/app/src/main/java/me/hadoku/app/update/` | `UpdateCheck`: on resume (asks GitHub at most every 15 min; prompts for one version at most every 12 h; release builds only) reads this repo's public `releases/latest`; if its tag is newer than versionName, an "Update available" dialog opens the APK's download link in the browser. Never in a Play build (`APP_CHANNEL=play`, `BuildConfig.CHANNEL`): Play updates that one |
 | `android/app/src/main/java/me/hadoku/app/player/` | `PlaybackService` (Media3 `MediaSessionService`: the one player, background audio, lock-screen controls, saved position) and `PlayerActivity`, the screen that connects to it |
 | `android/app/src/test/` | JVM unit tests |
 | `android/app/src/androidTest/` | Instrumented tests; `assets/episodes/fixture-s01e01` is a synthetic episode |
@@ -126,7 +126,10 @@ now. One left behind by a finished session ran 41 hours on hokon (2026-11-21 to 
   release=<arg>`. That run reads the newest `vX.Y.Z` tag on origin, steps it, runs the full
   gate, builds the signed APK with versionName = the version and versionCode =
   major*1e6 + minor*1e3 + patch (so it rises past every earlier release; v0.1.5 was 1005),
-  then creates the `v<version>` tag and the GitHub Release on the sha it built. Never edit a
+  then creates the `v<version>` tag and the GitHub Release on the sha it built. The same run
+  builds the Google Play bundle (`APP_CHANNEL=play :app:bundleRelease`, same version and key)
+  and keeps it as the artifact `hadoku-play-v<version>` (90 days), never on the Release.
+  `APP_CHANNEL` is `github` (default) or `play`; Gradle refuses anything else. Never edit a
   version into a file and never push a `v*` tag by hand: a pushed tag triggers nothing. hadoku_site's `repo-policy-manifest.json` requires the `build` context on
   `main`, and `ci-watch` watches this workflow. Runners come from the fleet via
   `vars.CI_RUNNER`, which mgmt-api writes; never hardcode a runner label.

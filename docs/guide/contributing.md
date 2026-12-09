@@ -81,7 +81,13 @@ flowchart LR
     B --> C["read the newest vX.Y.Z tag, step it"]
     C --> D["build + sign the APK"]
     D --> E["create the vX.Y.Z tag and GitHub Release"]
+    D --> F["the same version as a Play bundle (artifact)"]
 ```
+
+The Play bundle is built with `APP_CHANNEL=play`, so it never runs the
+GitHub update check: Google Play updates that copy, and Play's policy forbids
+an app offering any other way (`android/app/build.gradle`,
+`UpdateCheck.checksFor`).
 
 ## Trivia
 

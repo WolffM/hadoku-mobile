@@ -6,6 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import android.util.Log
 import androidx.appcompat.app.AlertDialog
+import me.hadoku.app.BuildConfig
 import me.hadoku.app.Hadoku
 import org.json.JSONObject
 import java.io.IOException
@@ -29,7 +30,9 @@ import kotlin.concurrent.thread
  * "Later" isn't a nag. Until 0.1.10 one 12-hour clock did both, so a release
  * published just after a check that found nothing stayed invisible for up to
  * half a day (v0.1.9, 2026-11-22). A development build (0.0.0-dev) never
- * checks: it is not a release and every release is newer.
+ * checks: it is not a release and every release is newer. Nor does a Play
+ * build (`BuildConfig.CHANNEL` "play"): Play updates it, and Play's policy
+ * forbids an app pointing at any other way to update itself.
  */
 object UpdateCheck {
     private const val TAG = "HadokuUpdate"
@@ -67,6 +70,9 @@ object UpdateCheck {
         return compareValuesBy(a, b, { it[0] }, { it[1] }, { it[2] }) > 0
     }
 
+    /** Whether a build distributed through [channel] looks for its own updates: only the sideloaded APK does. */
+    fun checksFor(channel: String): Boolean = channel == "github"
+
     /** Whether to ask GitHub now, given when the last answered check was. */
     fun checkDue(checkedAt: Long, now: Long): Boolean = now - checkedAt >= CHECK_INTERVAL_MS
 
@@ -77,6 +83,7 @@ object UpdateCheck {
     /** Checks in the background if one is due, and shows the prompt on [activity] if a newer release exists. */
     @JvmStatic
     fun maybeCheck(activity: Activity) {
+        if (!checksFor(BuildConfig.CHANNEL)) return
         val installed = activity.packageManager.getPackageInfo(activity.packageName, 0).versionName ?: return
         if (parse3(installed) == null) return
         val prefs = activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

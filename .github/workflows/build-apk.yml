@@ -180,6 +180,35 @@ jobs:
         if: steps.version.outputs.release == 'true'
         run: cp android/app/build/outputs/apk/release/app-release.apk android/app/build/outputs/apk/release/hadoku-${{ steps.version.outputs.tag }}.apk
 
+      # The same release for Google Play: an app bundle with APP_CHANNEL=play,
+      # which never runs UpdateCheck (Play updates it). Same version, same key:
+      # Play App Signing holds this key too, so a phone can move between the
+      # Play and GitHub copies without uninstalling. Kept as an artifact, never
+      # attached to the GitHub Release (a phone cannot install an .aab).
+      - name: Build the signed Play bundle
+        if: steps.version.outputs.release == 'true'
+        run: cd android && ./gradlew --no-daemon :app:bundleRelease
+        env:
+          APP_CHANNEL: play
+          APP_VERSION_NAME: ${{ steps.version.outputs.name }}
+          APP_VERSION_CODE: ${{ steps.version.outputs.code }}
+          KEYSTORE_FILE: release.keystore
+          KEYSTORE_PASSWORD: ${{ secrets.HADOKU_MOBILE_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: hadoku-mobile
+          KEY_PASSWORD: ${{ secrets.HADOKU_MOBILE_KEYSTORE_PASSWORD }}
+
+      - name: Check the Play bundle is signed
+        if: steps.version.outputs.release == 'true'
+        run: jarsigner -verify android/app/build/outputs/bundle/release/app-release.aab | tee /dev/stderr | grep -q "^jar verified"
+
+      - name: Upload the Play bundle
+        if: steps.version.outputs.release == 'true'
+        uses: actions/upload-artifact@v6
+        with:
+          name: hadoku-play-${{ steps.version.outputs.tag }}
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          retention-days: 90
+
       - name: Create the GitHub Release
         if: steps.version.outputs.release == 'true'
         uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4

@@ -27,6 +27,12 @@ class UpdateCheckTest {
     }
 
     @Test
+    fun onlyTheSideloadedBuildLooksForUpdates() {
+        assertTrue(UpdateCheck.checksFor("github"))
+        assertFalse(UpdateCheck.checksFor("play"))
+    }
+
+    @Test
     fun comparesVersionsNumerically() {
         assertTrue(UpdateCheck.isNewer("0.1.8", "0.1.7"))
         assertTrue(UpdateCheck.isNewer("0.1.10", "0.1.9"))
