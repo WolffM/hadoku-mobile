@@ -129,6 +129,10 @@ now. One left behind by a finished session ran 41 hours on hokon (2026-11-21 to 
   then creates the `v<version>` tag and the GitHub Release on the sha it built. The same run
   builds the Google Play bundle (`APP_CHANNEL=play :app:bundleRelease`, same version and key)
   and keeps it as the artifact `hadoku-play-v<version>` (90 days), never on the Release.
+  That key is only Play's upload key: Play generated its own app signing key when the app
+  was created in Play Console (cert SHA-256 `E6:EA:0D:14:…:91:5C:AD`, 2026-12-08), before
+  any upload, so the Play install and the GitHub APK (`7F:88:AE:DF:…:79:C1:F7`) are signed
+  differently and a phone switching between them uninstalls first (losing its Library).
   `APP_CHANNEL` is `github` (default) or `play`; Gradle refuses anything else. Never edit a
   version into a file and never push a `v*` tag by hand: a pushed tag triggers nothing. hadoku_site's `repo-policy-manifest.json` requires the `build` context on
   `main`, and `ci-watch` watches this workflow. Runners come from the fleet via

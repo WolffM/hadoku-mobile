@@ -181,10 +181,13 @@ jobs:
         run: cp android/app/build/outputs/apk/release/app-release.apk android/app/build/outputs/apk/release/hadoku-${{ steps.version.outputs.tag }}.apk
 
       # The same release for Google Play: an app bundle with APP_CHANNEL=play,
-      # which never runs UpdateCheck (Play updates it). Same version, same key:
-      # Play App Signing holds this key too, so a phone can move between the
-      # Play and GitHub copies without uninstalling. Kept as an artifact, never
-      # attached to the GitHub Release (a phone cannot install an .aab).
+      # which never runs UpdateCheck (Play updates it). Same version, and signed
+      # with the same key, which is Play's UPLOAD key only: Play generated its
+      # own app signing key when the app was created (SHA-256 E6:EA:0D:14…,
+      # 2026-12-08), so the copy Play installs is not signed like the GitHub APK
+      # and a phone moving between the two must uninstall first. Kept as an
+      # artifact, never attached to the GitHub Release (a phone cannot install
+      # an .aab).
       - name: Build the signed Play bundle
         if: steps.version.outputs.release == 'true'
         run: cd android && ./gradlew --no-daemon :app:bundleRelease
