@@ -10,3 +10,10 @@
 minimumReleaseAge: 10080
 minimumReleaseAgeExclude:
   - '@wolffm/*'
+
+# tar 7.x carries 22 advisories fixed only in tar 8 (hadoku-mobile#4). @capacitor/cli
+# still asks for ^7.5.3 through 9.1.1, but its only use is extract({ file, cwd }), which
+# tar 8 keeps, and Capacitor's own 9.1.2 nightly already depends on ^8.0.2. Drop this
+# once a released @capacitor/cli asks for tar 8 itself.
+overrides:
+  tar: ^8.0.2
