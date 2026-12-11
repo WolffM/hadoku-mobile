@@ -72,7 +72,8 @@ and `pnpm emulator:stop` shuts it down at once.
 ## How it deploys
 
 `build-apk.yml` is both the gate and the ship path: every push and PR builds
-a debug APK. A release is a separate, manual act that edits nothing in the
+a debug APK, and a push to main keeps it as a `debug-<run number>` prerelease
+(the newest five). A release is a separate, manual act that edits nothing in the
 repo — the version is computed at build time and only ever moves forward:
 
 ```mermaid

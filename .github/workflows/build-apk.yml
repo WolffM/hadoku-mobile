@@ -137,13 +137,37 @@ jobs:
             junit android/app/build/test-results/testDebugUnitTest/TEST-*.xml
           key: ${{ secrets.KEY_SERVICE_MOBILE }}
 
-      - name: Upload debug APK
-        if: steps.version.outputs.release != 'true'
-        uses: actions/upload-artifact@v6
+      # A push to main keeps its debug APK as a prerelease (`debug-<run>`), the
+      # newest five of them: a release asset is not Actions storage, which
+      # these APKs (16 MB each, 14 days of them) were most of. A prerelease is
+      # never an update: UpdateCheck reads `releases/latest`, which skips
+      # prereleases, and refuses one besides. release-version.mjs reads `v*`
+      # tags only. A pull request builds the APK and keeps nothing.
+      - name: Name the debug APK
+        if: steps.version.outputs.release != 'true' && github.event_name != 'pull_request'
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk "android/app/build/outputs/apk/debug/hadoku-debug-${GITHUB_SHA::7}.apk"
+
+      - name: Keep the debug APK as a prerelease
+        if: steps.version.outputs.release != 'true' && github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
         with:
-          name: hadoku-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
-          retention-days: 14
+          tag_name: debug-${{ github.run_number }}
+          name: Debug build ${{ github.run_number }}
+          body: Debug-signed build of ${{ github.sha }} (versionName 0.0.0-dev). It cannot install over a release build, whose signing key differs.
+          target_commitish: ${{ github.sha }}
+          files: android/app/build/outputs/apk/debug/hadoku-debug-*.apk
+          draft: false
+          prerelease: true
+          make_latest: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Keep the newest five debug prereleases
+        if: steps.version.outputs.release != 'true' && github.event_name != 'pull_request'
+        uses: WolffM/hadoku-actions/prune-prereleases@v1
+        with:
+          prefix: debug-
+          keep: '5'
 
       # Release: the keystore is a vault item (HADOKU_MOBILE_KEYSTORE_BASE64,
       # provisioned through hadoku_site's `provision-secret`) mirrored into this

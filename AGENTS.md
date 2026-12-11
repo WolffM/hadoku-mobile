@@ -120,7 +120,9 @@ now. One left behind by a finished session ran 41 hours on hokon (2026-11-21 to 
 ## CI, secrets and the fleet
 
 - `build-apk.yml` is the gate AND the ship path: every push and PR builds a debug APK
-  (artifact `hadoku-debug-apk`, versionName `0.0.0-dev`, versionCode 1).
+  (versionName `0.0.0-dev`, versionCode 1). A push to main keeps it as the prerelease
+  `debug-<run number>` (the newest five; `prune-prereleases`); a PR keeps nothing. It is
+  never an Actions artifact: those count against the account's 2 GB of Actions storage.
 - **Releasing is the operator's moment and edits nothing.** `pnpm release patch` (or
   `minor`, `major`, an exact `X.Y.Z`) runs `gh workflow run build-apk.yml --ref main -f
   release=<arg>`. That run reads the newest `vX.Y.Z` tag on origin, steps it, runs the full
