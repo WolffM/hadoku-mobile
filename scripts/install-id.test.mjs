@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { curlInstallHeaders, installHeaders, resetInstallHeaders } from './install-id.mjs';
+import { curlInstallHeaders, installHeaders, resetInstallHeaders, signInSendsInstall } from './install-id.mjs';
 
 // A real file under XDG_CONFIG_HOME, and a real curl request built the way
 // fetch-episode.mjs builds its config.
@@ -75,4 +75,32 @@ test('curl sends the id beside the key', async () => {
   assert.equal(seen.length, 1);
   assert.equal(seen[0]['x-user-key'], 'k');
   assert.equal(seen[0]['x-hadoku-install'], ID);
+});
+
+// The page side is checked live on the emulator (`pnpm emulator:sign-in`,
+// `pnpm e2e:signed-in`); this pins what the helper does with Playwright's route.
+function pageRecordingRoutes() {
+  const routes = [];
+  return { routes, route: async (url, handler) => routes.push({ url, handler }) };
+}
+
+test('the sign-in carries the id, beside the headers the page sent', async () => {
+  writeId(ID);
+  const page = pageRecordingRoutes();
+  const sentInstall = await signInSendsInstall(page);
+  assert.deepEqual(page.routes.map((r) => r.url), ['https://hadoku.me/session/create']);
+  assert.throws(sentInstall, /never reached/);
+  let continued;
+  await page.routes[0].handler({
+    request: () => ({ headers: () => ({ 'x-user-key': 'k', 'content-type': 'application/json' }) }),
+    continue: async (overrides) => (continued = overrides),
+  });
+  assert.deepEqual(continued.headers, { 'x-user-key': 'k', 'content-type': 'application/json', 'X-Hadoku-Install': ID });
+  sentInstall();
+});
+
+test('no id refuses to sign in at all', async () => {
+  const page = pageRecordingRoutes();
+  await assert.rejects(signInSendsInstall(page), /no installation id/);
+  assert.equal(page.routes.length, 0);
 });

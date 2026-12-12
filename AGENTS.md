@@ -79,6 +79,13 @@ now. One left behind by a finished session ran 41 hours on hokon (2026-11-21 to 
   instead of skipping. The key is the friend-tier `KEY_FRIEND_MOBILE_E2E`, fetched by
   dev-vault (`.devvault.json`) with this repo's own service key in `.devvault.local.json`
   (gitignored, minted by the operator). Never borrow another repo's vault identity.
+- **Every sign-in in the WebView carries this machine's `X-Hadoku-Install`.** The site's
+  `/auth` form sends the key to `/session/create` as `X-User-Key`, so the edge judges it
+  like a script's keyed call: with no installation id, by its network, and each new exit
+  of hokon's VPN paged the auth channel (#8). A WebView cannot add a header, so
+  `signInSendsInstall` (`scripts/install-id.mjs`) has Playwright add it to that one
+  request; `emulator-sign-in.mjs` and `signed-in.spec.ts` both submit through it, and it
+  refuses to sign in without an id. A new sign-in anywhere here goes through it too.
 - **`@LiveProduction` tests** (the download spike, the Library acceptance) move real bandwidth through production
   with a real session; Gradle excludes them from `pnpm test:device` and each runs only
   through its own script. They need the emulator signed in first (`pnpm emulator:sign-in`,

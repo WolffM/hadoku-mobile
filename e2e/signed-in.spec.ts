@@ -1,10 +1,25 @@
 import { test, expect, LAUNCHER, type App } from './app';
 import type { Page } from 'playwright';
+import { signInSendsInstall } from '../scripts/install-id.mjs';
 
 // Needs a real access key in HADOKU_E2E_KEY (`pnpm e2e:signed-in`). Signing in
 // creates a real 30-day session for that identity in production, so this
 // project never runs unattended and never runs in CI.
 const key = process.env.HADOKU_E2E_KEY;
+
+/**
+ * Types the key into the site's form on an /auth page and waits for `landing`.
+ * The sign-in carries this machine's installation id: the form sends the key
+ * as a header, and without the id the edge pages the auth channel for every
+ * new network hokon's VPN exit lands on (issue #8).
+ */
+async function submitKey(page: Page, landing: string) {
+  const sentInstall = await signInSendsInstall(page);
+  await page.locator('#auth-key').fill(key!);
+  await page.locator('#submit-btn').click();
+  await page.waitForURL(landing);
+  sentInstall();
+}
 
 test.beforeAll(() => {
   if (!key) throw new Error('HADOKU_E2E_KEY is not set; the signed-in project needs an access key');
@@ -25,9 +40,7 @@ async function signIn(app: App): Promise<Page> {
   const page = await app.launch();
   await page.locator('#session').click();
   await page.waitForURL('https://hadoku.me/auth?return=/apps/');
-  await page.locator('#auth-key').fill(key!);
-  await page.locator('#submit-btn').click();
-  await page.waitForURL(LAUNCHER);
+  await submitKey(page, LAUNCHER);
   await expectSignedIn(page);
   return page;
 }
@@ -66,9 +79,7 @@ test('a launcher left in history from before sign-in shows the session when the 
   await expect(page.locator('#session')).toHaveText('Sign in');
   // Sign in somewhere else: an app's own sign-in wall returns to that app.
   await page.goto('https://hadoku.me/auth?return=/watchparty/');
-  await page.locator('#auth-key').fill(key!);
-  await page.locator('#submit-btn').click();
-  await page.waitForURL('https://hadoku.me/watchparty/');
+  await submitKey(page, 'https://hadoku.me/watchparty/');
   // A site link home: the shell goes BACK to that old launcher entry, which
   // the WebView may restore from its back/forward cache without a reload.
   await page.evaluate(() => {
@@ -105,9 +116,7 @@ test('Back after signing in steps past the sign-in page to a launcher that shows
   await expect(page.locator('#session')).toHaveText('Sign in');
   await page.locator('#session').click();
   await page.waitForURL('https://hadoku.me/auth?return=/apps/');
-  await page.locator('#auth-key').fill(key!);
-  await page.locator('#submit-btn').click();
-  await page.waitForURL(LAUNCHER);
+  await submitKey(page, LAUNCHER);
   await page.goto('https://hadoku.me/watchparty/');
   // Back, as a person presses it, until the launcher: never stuck on /auth.
   await expect(async () => {

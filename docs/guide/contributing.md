@@ -55,7 +55,9 @@ CI (`build-apk.yml`) compiles the instrumented tests so they can't rot, but
 doesn't run them on an emulator — that needs a runner with KVM, which the
 fleet has not been asked for. Signed-in tests leave a real 30-day session in
 production, so they never run unattended: without the right key they fail
-loudly rather than skip.
+loudly rather than skip. Every sign-in they make carries the machine's
+installation id, so the edge knows it is ours and the auth channel stays
+quiet; with no id they refuse to sign in.
 
 The two suites CI runs, the JVM unit tests and the scripts' node:test suite
 (release version and install id, `pnpm test:scripts`, JUnit to
