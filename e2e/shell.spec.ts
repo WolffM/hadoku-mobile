@@ -23,10 +23,13 @@ test('signed out, every tile above public is locked and the corner offers sign-i
   await expect(page.locator('main.launcher')).toHaveAttribute('data-viewer', 'public');
 });
 
-test('the corner’s settings gear opens the site’s settings, with switch key', async ({ app }) => {
+// A fresh install is signed out, so the site's settings offer Sign in (a
+// signed-in visitor sees Switch key in the same place).
+test('the corner’s settings gear opens the site’s settings, with sign in', async ({ app }) => {
   const page = await app.launch();
   await page.getByRole('button', { name: /^User settings/ }).click();
-  await expect(page.getByRole('button', { name: 'Switch key' })).toBeVisible();
+  const settings = page.getByRole('dialog', { name: 'User settings' });
+  await expect(settings.getByRole('button', { name: 'Sign in' })).toBeVisible();
 });
 
 test('a tile opens its site inside the app and Back returns to the launcher', async ({ app }) => {

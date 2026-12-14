@@ -8,6 +8,7 @@ import android.webkit.CookieManager;
 import android.webkit.WebBackForwardList;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
+import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.BridgeWebViewClient;
@@ -79,6 +80,13 @@ public class MainActivity extends BridgeActivity {
         // the page-media script in every document.
         registerPlugin(PageMediaPlugin.class);
         super.onCreate(savedInstanceState);
+        // Edge-to-edge on every Android version, as Android 15+ enforces anyway.
+        // SystemBars (insetsHandling 'native') pads the WebView by the bars on all
+        // versions, so the page lays out the same everywhere. After super: it
+        // reads the decor view, and reading it before BridgeActivity swaps the
+        // splash theme for the app's builds the window with the splash theme's
+        // title bar ("Hadoku" over the page on Android 14).
+        EdgeToEdge.enable(this);
         bridge.setWebViewClient(new BridgeWebViewClient(bridge) {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {

@@ -61,8 +61,14 @@ android {
             if (System.getenv("KEYSTORE_PASSWORD")) {
                 signingConfig signingConfigs.release
             }
-            minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            // R8: Play rates a bundle whose code is under 25% obfuscated as
+            // "below threshold" and limits its visibility (first flagged on
+            // v0.1.11, Dec 2026). The bundle carries R8's mapping, so Play
+            // still shows crashes with real names. Capacitor's own rules keep
+            // every plugin class and @PluginMethod; Media3 and androidx ship
+            // theirs.
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
 }

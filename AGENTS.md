@@ -58,7 +58,7 @@ now. One left behind by a finished session ran 41 hours on hokon (2026-11-21 to 
 | Unit (JVM) | `pnpm test:unit` | CI `build` | episode layout, catalog / index.json / tracks.json parsing (on Frieren's real metadata), the Library's records, the page's media report, the update check's release parsing (on v0.1.7's real `releases/latest`) and version comparison |
 | Instrumented | `pnpm test:device` | emulator | the player plays the fixture (tracks, languages, subtitles, seek, no drift); an episode longer than the player reads ahead shows its length from the start, seeks past the buffer and ends; a saved episode plays, resumes and deletes; playback carries on after Home and screen-off, answers the system media keys, returns from the notification and stops on Back; the Library link opens the Library and its back arrow returns; no network at launch opens the Library |
 | Real media | `pnpm test:player-real [media id or dir] [s]` | emulator / phone | the same four tests on a real episode fetched from production (default Frieren s01e01, 180 s): its length is index.json's from the start, and the seek and pace check run 60% of the way in |
-| Shell e2e | `pnpm e2e` | emulator | launcher, bridge, UA, locked tiles, tile → site → Back, Back exits, the "Home" shortcut (warm and cold), sign-in form, "Continue without signing in" returns to the launcher, the corner's settings gear opens the site's settings (Switch key) |
+| Shell e2e | `pnpm e2e` | emulator | launcher, bridge, UA, locked tiles, tile → site → Back, Back exits, the "Home" shortcut (warm and cold), sign-in form, "Continue without signing in" returns to the launcher, the corner's settings gear opens the site's settings (Sign in, signed out) |
 | Background audio e2e | `pnpm e2e:background` | emulator, ~6 min | a page's detached `new Audio()` plays on through 4 min of Home + screen-off with the process never in the freezer's list and `currentTime` keeping pace with the wall clock; the notification carries the page title; navigation stops it; `cmd media_session dispatch pause/play` pause and play an autoplaying in-document element; a muted video never resumes it |
 | Signed-in e2e | `pnpm e2e:signed-in` | emulator, by hand | cookie reaches native code and not page JS, is on disk from the first page load (survives an immediate kill), follows into sites; the launcher shows the session after Back, after a link home, and once the network returns |
 | Download resume | `pnpm emulator:sign-in`, then `pnpm test:download-resume [file] [n]` | emulator | a real file through the edge survives n airplane-mode cuts, byte-identical to the origin |
@@ -160,6 +160,27 @@ now. One left behind by a finished session ran 41 hours on hokon (2026-11-21 to 
   release.
   A keystore change is `provision-secret` on a NEW name plus a workflow edit — rotation of a
   signing key is an app-identity change on the phone, so it is never done casually.
+- **Release builds are shrunk and obfuscated by R8** (`minifyEnabled true`): Play rates a
+  bundle under 25% obfuscated "below threshold" and limits it (flagged on v0.1.11). The
+  bundle carries R8's mapping (`BUNDLE-METADATA/.../proguard.map`), so Play's crash reports
+  keep real names. Capacitor's consumer rules keep plugin classes and `@PluginMethod`s; the
+  app uses no reflection of its own and parses JSON with `org.json`. A release APK cannot be
+  driven by the e2e suite, so a change to shrinking is checked by hand: build
+  `:app:assembleRelease` with `webContentsDebuggingEnabled: true` added to
+  `capacitor.config.ts` locally (never committed), sign it with the debug keystore, install
+  it, and run `npx playwright test -c e2e/playwright.config.ts` (without `pnpm e2e`, which
+  installs the debug build over it). Done on 2026-12-14 (API 36): shell and background
+  suites green, and the Library opened offline from a cold start. The instrumented suite can
+  be pointed at the shrunk build (`testBuildType 'release'`, debug signing), but the test APK
+  calls library methods the app never does (`setPreferredAudioLanguage`, Compose's test
+  hooks, decoder counters), which R8 rightly removed, so most of it fails for want of them;
+  with keep rules for those, `FullLengthEpisodeTest`, `BackgroundPlaybackTest` and two of the
+  four `EpisodePlaybackTest` cases passed on R8's Media3.
+- **Edge-to-edge on every version.** `MainActivity` and `PlayerActivity` call
+  `EdgeToEdge.enable` / `enableEdgeToEdge()` (Play flags apps targeting SDK 35 that do not),
+  and SystemBars' native insets pad the WebView, so Android 14 lays out as 15+ does (checked
+  on an API 34 emulator). It goes AFTER `super.onCreate`: before it, the decor view is built
+  with the splash theme, whose title bar then sits over the page.
 - Release signing reads `KEYSTORE_FILE` / `KEYSTORE_PASSWORD` / `KEY_ALIAS` / `KEY_PASSWORD`
   from the environment (`android/app/build.gradle`). With none set, `assembleRelease` yields
   an UNSIGNED APK rather than failing.
